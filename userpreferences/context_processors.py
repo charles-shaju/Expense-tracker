@@ -7,6 +7,6 @@ def currency(request):
             preferences = UserPreference.objects.get(user=request.user)
             currency_data['currency'] = preferences.currency
         except UserPreference.DoesNotExist:
-            currency_data['currency'] = 'USD' # Default
+            currency_data['currency'] = 'USD'
             
     return currency_data

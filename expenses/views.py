@@ -1,16 +1,19 @@
-from django.shortcuts import render, redirect
-from django.contrib.auth.decorators import login_required
-from .models import Category, Expense
+import csv
+import datetime
+import json
+
 from django.contrib import messages
-
-from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.db.models import Sum
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import redirect, render
+from django.views.decorators.csrf import csrf_exempt
+
+from userpreferences.models import UserPreference
+
 from .models import Category, Expense
-
-
-
-
-@login_required(login_url='/authentication/login')
+@login_required(login_url='/auth/login')
 def add_expense(request):
     categories = Category.objects.all()
     context = {
@@ -40,13 +43,6 @@ def add_expense(request):
         messages.success(request, 'Expense saved successfully')
 
         return redirect('expenses')
-    
-
-
-
-
-# ... keep existing imports ...
-
 @login_required(login_url='/auth/login')
 def edit_expense(request, id):
     expense = Expense.objects.get(pk=id)
@@ -90,10 +86,6 @@ def delete_expense(request, id):
     messages.success(request, 'Expense removed')
     return redirect('expenses')
 
-from django.http import JsonResponse
-import datetime
-from django.db.models import Sum
-
 def expense_category_summary(request):
     expenses = Expense.objects.filter(owner=request.user)
     finalrep = {}
@@ -117,18 +109,13 @@ def get_category_amount(category):
 def stats_view(request):
     return render(request, 'expenses/stats.html')
 
-import csv
-from django.http import HttpResponse
-
-# ... existing imports ...
-
 @login_required(login_url='/auth/login')
 def export_csv(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename=Expenses_' + str(datetime.date.today()) + '.csv'
     
     writer = csv.writer(response)
-    writer.writerow(['Amount', 'Category', 'Description', 'Date']) # The Header Row
+    writer.writerow(['Amount', 'Category', 'Description', 'Date'])
 
     expenses = Expense.objects.filter(owner=request.user)
 
@@ -136,11 +123,6 @@ def export_csv(request):
         writer.writerow([expense.amount, expense.category, expense.description, expense.date])
 
     return response
-from django.core.paginator import Paginator
-
-from django.db.models import Sum
-import datetime
-from userpreferences.models import UserPreference # Import this
 
 @login_required(login_url='/auth/login')
 def index(request):
@@ -149,8 +131,7 @@ def index(request):
     paginator = Paginator(expenses, 5)
     page_number = request.GET.get('page')
     page_obj = Paginator.get_page(paginator, page_number)
-    
-    # --- NEW BUDGET LOGIC ---
+
     total_expenses = expenses.aggregate(Sum('amount'))['amount__sum'] or 0
     budget_alert = False
     monthly_limit = 0
@@ -161,21 +142,15 @@ def index(request):
         if monthly_limit and total_expenses > monthly_limit:
             budget_alert = True
     except UserPreference.DoesNotExist:
-        pass # User hasn't set preferences yet
-    # ------------------------
+        pass
 
     context = {
         'expenses': page_obj,
-        'budget_alert': budget_alert,     # Pass this to template
-        'monthly_limit': monthly_limit,   # Pass this too
-        'total_expenses': total_expenses  # Pass total so they see why
+        'budget_alert': budget_alert,
+        'monthly_limit': monthly_limit,
+        'total_expenses': total_expenses,
     }
     return render(request, 'expenses/index.html', context)
-import json
-from django.http import JsonResponse
-
-# ... existing imports ...
-from django.views.decorators.csrf import csrf_exempt
 
 @csrf_exempt
 def search_expenses(request):
