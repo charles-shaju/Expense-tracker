@@ -1,6 +1,16 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block content %}
+{% if budget_alert %}
+<div class="alert alert-danger alert-dismissible fade show" role="alert">
+  <h4 class="alert-heading">⚠️ Budget Exceeded!</h4>
+  <p>You have spent <strong>{{total_expenses}}</strong> this month, which is over your limit of <strong>{{monthly_limit}}</strong>.</p>
+  <hr>
+  <p class="mb-0">Consider reducing your expenses or increasing your budget in Settings.</p>
+  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
+{% endif %}
 <div class="container mt-4">
     <div class="row">
         <div class="col-md-10">
@@ -14,40 +24,97 @@
 
         <div class="col-md-2">
             <a href="{% url 'add-expense' %}" class="btn btn-primary">Add New</a>
+            <a href="{% url 'export-csv' %}" class="btn btn-secondary mt-2">Export CSV</a>
         </div>
     </div>
 
-    <div class="container">
+    <div class="row">
+        <div class="col-md-8"></div>
+        <div class="col-md-4">
+            <div class="form-group">
+                <input type="text" class="form-control" id="searchField" placeholder="Search">
+            </div>
+        </div>
+    </div>
+
+    <div class="container mt-4">
         {% include 'partials/_messages.html' %}
 
-        {% if expenses.count %}
-        <table class="table table-stripped table-hover">
-            <thead>
-                <tr>
-                    <th>Amount ({{currency}})</th>
-                    <th>Category</th>
-                    <th>Description</th>
-                    <th>Date</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for expense in expenses %}
-                <tr>
-                    <td>{{expense.amount}}</td>
-                    <td>{{expense.category}}</td>
-                    <td>{{expense.description}}</td>
-                    <td>{{expense.date}}</td>
-                    <td>
-                       <a href="{% url 'edit-expense' expense.id %}" class="btn btn-secondary btn-sm">Edit</a>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        {% if expenses %}
+        
+        <div class="table-output">
+            <table class="table table-stripped table-hover">
+                <thead>
+                    <tr>
+                        <th>Amount</th>
+                        <th>Category</th>
+                        <th>Description</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody class="table-body">
+                    </tbody>
+            </table>
+        </div>
+
+        <div class="app-table">
+            <table class="table table-stripped table-hover">
+                <thead>
+                    <tr>
+                        <th>Amount</th>
+                        <th>Category</th>
+                        <th>Description</th>
+                        <th>Date</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for expense in expenses %}
+                    <tr>
+                        <td>{{expense.amount}}</td>
+                        <td>{{expense.category}}</td>
+                        <td>{{expense.description}}</td>
+                        <td>{{expense.date}}</td>
+                        <td>
+                            <a href="{% url 'edit-expense' expense.id %}" class="btn btn-secondary btn-sm">Edit</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination-container">
+            <div class="">
+                Showing page {{expenses.number}} of {{expenses.paginator.num_pages}}
+            </div>
+            <ul class="pagination align-right float-end">
+                {% if expenses.has_previous %}
+                <li {% if expenses.number == 1 %} class="page-item active" {% endif %}> 
+                    <a class="page-link" href="?page=1">&laquo; 1</a>
+                </li>
+                <li class="page-item"> 
+                    <a class="page-link" href="?page={{ expenses.previous_page_number }}">Previous</a>
+                </li>
+                {% endif %}
+
+                {% if expenses.has_next %}
+                <li class="page-item"> 
+                    <a class="page-link" href="?page={{ expenses.next_page_number }}">Next</a>
+                </li>
+                <li class="page-item"> 
+                    <a class="page-link" href="?page={{ expenses.paginator.num_pages }}">{{ expenses.paginator.num_pages}} &raquo;</a>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+        
         {% else %}
-        <p>No expenses found.Start adding some!</p>
+            <p>No expenses found. Start adding some!</p>
         {% endif %}
     </div>
 </div>
+
+<script src="{% static 'js/searchExpenses.js' %}"></script>
+
 {% endblock %}

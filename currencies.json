@@ -1,0 +1,7 @@
+[
+  {"name": "US Dollar", "code": "USD", "symbol": "$"},
+  {"name": "Euro", "code": "EUR", "symbol": "€"},
+  {"name": "Indian Rupee", "code": "INR", "symbol": "₹"},
+  {"name": "British Pound", "code": "GBP", "symbol": "£"},
+  {"name": "Japanese Yen", "code": "JPY", "symbol": "¥"}
+]
